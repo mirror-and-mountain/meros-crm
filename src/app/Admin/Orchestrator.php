@@ -7,7 +7,7 @@ use MM\Meros\Contracts\Orchestrators\SettingsOrchestrator;
 use MM\Meros\Contracts\Features\Admin\Setting;
 use MM\Meros\Contracts\Features\Integrations\Integration;
 
-use MM\Meros\Facades\Data\Integrations;
+use MM\Meros\Facades\Integrations;
 use MM\Meros\Crm\Accessor;
 
 class Orchestrator extends SettingsOrchestrator {

@@ -18,7 +18,7 @@ use MM\Meros\Crm\App\Integrations\Salesforce;
 use MM\Meros\Crm\App\Components\Fields\SalesforceLookup;
 use MM\Meros\Facades\Integrations as IntegrationsFacade;
 use MM\Meros\Facades\Support\Ajax;
-use MM\Meros\Registers\Data\Integrations as IntegrationsRegister;
+use MM\Meros\Registers\Integrations as IntegrationsRegister;
 use MM\Meros\App\Components\Fields\Checkbox;
 use MM\Meros\App\Components\Fields\Lookup;
 use MM\Meros\App\Components\Fields\PostsLookup;

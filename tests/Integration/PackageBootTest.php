@@ -4,7 +4,7 @@ namespace MM\Meros\Crm\Tests\Integration;
 
 use MM\Meros\Crm\App\Integrations\Salesforce;
 use MM\Meros\Crm\MerosCrm;
-use MM\Meros\Facades\Data\Integrations;
+use MM\Meros\Facades\Integrations;
 use MM\Meros\Testing\PackageTestCase;
 
 /**
