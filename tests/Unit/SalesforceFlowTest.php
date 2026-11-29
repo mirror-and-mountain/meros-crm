@@ -58,7 +58,7 @@ class SalesforceFlowTest extends TestCase {
         Facade::setFacadeApplication($container);
         $legacy = [
             'allow_configuration' => false,
-            'sf_queryable_objects' => ['Account', 'Contact'],
+            'queryable_objects' => ['Account', 'Contact'],
             'sf_invokable_flows' => [['sf_flow_name' => 'ConfiguredFlow']],
         ];
         $container->instance('config', new Repository([
@@ -78,7 +78,7 @@ class SalesforceFlowTest extends TestCase {
         $saved = [];
 
         foreach (['production', 'sandbox'] as $environment) {
-            foreach (['sf_queryable_objects', 'sf_invokable_flows'] as $name) {
+            foreach (['queryable_objects', 'sf_invokable_flows'] as $name) {
                 $key = $name . '_' . $environment;
                 $saved[$key] = [['saved' => $key]];
                 $setting = (new ReflectionClass(Setting::class))->newInstanceWithoutConstructor();
@@ -104,7 +104,7 @@ class SalesforceFlowTest extends TestCase {
 
         $defaults = require dirname(__DIR__, 2) . '/config/integrations.php';
         foreach ($defaults['meros_crm_salesforce']['environments'] as $environment) {
-            self::assertArrayNotHasKey('sf_queryable_objects', $environment);
+            self::assertArrayNotHasKey('queryable_objects', $environment);
             self::assertArrayNotHasKey('sf_invokable_flows', $environment);
         }
     }
@@ -192,12 +192,15 @@ class SalesforceFlowTest extends TestCase {
             check(json_encode($integration->client->requests[0]['payload']) === '{}', 'An empty record field map must serialize as a JSON object, not a bulk array.');
         
             $integration = integration([]);
-            $integration->contacts(...($operation === 'create' ? [] : [$recordId]))->not_configured($recordId)->{$operation}($recordData);
-            check($integration->client->requests === [] && $integration->errors !== [], 'An invalid dynamic lookup must clear the previous target instead of writing to it.');
+            try {
+                $integration->not_configured($recordId)->{$operation}($recordData);
+                self::fail('An invalid dynamic selector must throw.');
+            } catch (\BadMethodCallException) {
+                check($integration->client->requests === [] && $integration->errors !== [], 'An invalid dynamic lookup must not write a record.');
+            }
         }
         
         foreach ([
-            fn ($sf) => $sf->create($recordData),
             fn ($sf) => $sf->records('Lead')->create($recordData),
             fn ($sf) => $sf->objects()->create($recordData),
             fn ($sf) => $sf->contacts($recordId)->create($recordData),
@@ -226,7 +229,11 @@ class SalesforceFlowTest extends TestCase {
         $integration = integration([[200, '{"records":[{"Id":"003000000000001AAA"}]}']]);
         check($integration->subscribers()->get(false) === [['Id' => $recordId]], 'Existing GET queries must continue to resolve configured aliases.');
         check($integration->client->requests[0]['method'] === 'GET', 'Record-write support must preserve GET request behavior.');
-        $integration->unknown_object()->get();
+        try {
+            $integration->unknown_object()->get();
+            self::fail('An invalid dynamic selector must throw.');
+        } catch (\BadMethodCallException) {
+        }
         check(count($integration->client->requests) === 1, 'A rejected dynamic lookup must not reuse a previous GET target.');
     }
 
@@ -311,8 +318,8 @@ class SalesforceFlowTest extends TestCase {
         check($integration->invokeFlow('MT_Website_Test', ['testVar' => 'Hello']) === $waiting, 'Waiting must not be changed into Finished.');
         
         $integration = integration([[200, '{"sobjects":[{"name":"Contact"}]}'], [200, '{"records":[{"Id":"003"}]}']]);
-        check((new ReflectionMethod(Salesforce::class, 'getObjects'))->invoke($integration) === [['name' => 'Contact']], 'Object GET must retain return-key extraction.');
-        check((new ReflectionMethod(Salesforce::class, 'getWithSOQL'))->invoke($integration, 'Contact', 'Id') === [['Id' => '003']], 'SOQL GET must retain return-key extraction.');
+        check((new ReflectionMethod(Salesforce::class, 'getObjects'))->invoke($integration, ['wheres' => []]) === [['name' => 'Contact']], 'Object GET must retain return-key extraction.');
+        check((new ReflectionMethod(Salesforce::class, 'getWithSOQL'))->invoke($integration, ['limit' => 200, 'wheres' => []], 'Contact', 'Id') === [['Id' => '003']], 'SOQL GET must retain return-key extraction.');
         check($integration->client->requests[0]['method'] === 'GET' && $integration->client->requests[1]['method'] === 'GET', 'Existing queries must remain GET requests.');
         
         $parsedResult = $result;

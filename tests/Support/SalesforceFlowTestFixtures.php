@@ -29,14 +29,30 @@ function get_theme_file_path(): string { return dirname(dirname(__DIR__), 4); }
 function get_template_directory_uri(): string { return 'https://example.test/theme'; }
 function wp_unslash(string $value): string { return stripslashes($value); }
 function wp_kses_post(string $value): string { return $value; }
-function add_filter(string $hook, Closure $callback, int $priority = 10): void {
-    $GLOBALS['filters'][$hook][$priority][spl_object_id($callback)] = $callback;
+/**
+ * @param callable $callback
+ * @return string
+ */
+function flowTestHookKey(callable $callback): string {
+    if ($callback instanceof Closure) {
+        return (string) spl_object_id($callback);
+    }
+    if (is_array($callback)) {
+        return (is_object($callback[0]) ? spl_object_id($callback[0]) : $callback[0]) . '::' . $callback[1];
+    }
+    return is_object($callback) ? (string) spl_object_id($callback) : $callback;
 }
-function add_action(string $hook, Closure $callback, int $priority = 10): void {
+function add_filter(string $hook, callable $callback, int $priority = 10): void {
+    $GLOBALS['filters'][$hook][$priority][flowTestHookKey($callback)] = $callback;
+}
+function add_action(string $hook, callable $callback, int $priority = 10): void {
     add_filter($hook, $callback, $priority);
 }
-function remove_filter(string $hook, Closure $callback, int $priority = 10): void {
-    unset($GLOBALS['filters'][$hook][$priority][spl_object_id($callback)]);
+function remove_filter(string $hook, callable $callback, int $priority = 10): void {
+    unset($GLOBALS['filters'][$hook][$priority][flowTestHookKey($callback)]);
+}
+function remove_action(string $hook, callable $callback, int $priority = 10): void {
+    remove_filter($hook, $callback, $priority);
 }
 
 function get_option(string $name, mixed $default = false): mixed {
@@ -46,9 +62,9 @@ function get_option(string $name, mixed $default = false): mixed {
 
     return [
         'base_url_default' => 'https://example.my.salesforce.com',
-        'sf_queryable_objects_default' => [
-            ['sf_object_name' => 'Contact', 'sf_object_nickname' => 'subscriber', 'sf_object_fields' => 'Id, Email, LastName, HasOptedOutOfEmail, Count__c'],
-            ['sf_object_name' => 'Invoice__c', 'sf_object_nickname' => 'invoice', 'sf_object_fields' => 'All'],
+        'queryable_objects_default' => [
+            ['object_name' => 'Contact', 'object_nickname' => 'subscriber', 'object_fields' => 'Id, Email, LastName, HasOptedOutOfEmail, Count__c', 'fields_cache' => [['name' => 'Email']]],
+            ['object_name' => 'Invoice__c', 'object_nickname' => 'invoice', 'object_fields' => 'All'],
         ],
     ];
 }
@@ -98,6 +114,7 @@ class FlowTestSalesforce extends Salesforce {
     public ?string $token = 'old-token';
     public ?string $refreshedToken = 'new-token';
     public int $refreshes = 0;
+    public ?string $failedAccessToken = null;
     public array $errors = [];
     public ?array $flow = [
         'sf_flow_name' => 'MT_Website_Test',
@@ -128,8 +145,9 @@ class FlowTestSalesforce extends Salesforce {
         return $this->token;
     }
 
-    protected function refreshToken(): ?string {
+    protected function refreshToken(?string $failedAccessToken = null): ?string {
         $this->refreshes++;
+        $this->failedAccessToken = $failedAccessToken;
         $this->token = $this->refreshedToken;
         return $this->token;
     }
