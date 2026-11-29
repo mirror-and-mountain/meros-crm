@@ -7,10 +7,12 @@ use MM\Meros\Contracts\Features\Components\FieldGroup;
 
 use MM\Meros\App\Components\Fields\Repeater;
 
-use MM\Meros\Crm\Facades\Salesforce;
+use MM\Meros\Contracts\Features\Integrations\Interfaces\ExternalRecords;
+use MM\Meros\Facades\Integrations;
 
 class SalesforceLookup extends Lookup {
     protected string $object = 'contact';
+    protected string $labelledBy = 'Name';
 
     /**
      * Override the Lookup contract's form builder setting.
@@ -21,7 +23,8 @@ class SalesforceLookup extends Lookup {
      
     protected function configure(): void {
         $this->clearFilters();
-        $this->model(Salesforce::class);
+        $this->type('lookup_salesforce');
+        $this->integration('salesforce');
         $this->key('Id');
         
         if (array_key_exists('filters', $this->passedProps) && is_array($this->passedProps['filters'])) {
@@ -39,11 +42,15 @@ class SalesforceLookup extends Lookup {
      * @return FieldGroup
      */
     protected static function addBuilderControls(FieldGroup $group,bool $locked = false, array $rowData = []): FieldGroup {
-        $group->row(function ($row) {
+        $integration = Integrations::connect('salesforce');
+        if (!$integration instanceof ExternalRecords) {
+            throw new \UnexpectedValueException('The Salesforce integration does not support external records.');
+        }
+        $group->row(function ($row) use ($integration) {
             $row->field('select', [
                 'name'    => 'object',
                 'label'   => 'Salesforce Object',
-                'options' => Salesforce::getQueryableObjectsList()
+                'options' => $integration->getQueryableObjectsList()
             ]);
 
             $row->field('text', [

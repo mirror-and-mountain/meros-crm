@@ -1,7 +1,7 @@
 <?php 
 
 namespace MM\Meros\Crm\App\Integrations;
-
+ 
 use Illuminate\Support\Facades\Queue;
 
 use MM\Meros\Contracts\Features\Integrations\Integration;
@@ -31,10 +31,6 @@ class Salesforce extends Integration implements ResolvesLookupOptions, CRM {
     // ===================================================================================
     // Initialisation
     // ===================================================================================
-
-    public function getInstance(): static {
-        return $this;
-    }
 
     protected function environments(): array {
         return [
