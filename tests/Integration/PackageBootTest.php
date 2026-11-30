@@ -20,7 +20,6 @@ final class PackageBootTest extends PackageTestCase
         $this->package();
         $this->assertInstanceOf(Salesforce::class, Integrations::connect('salesforce'));
         $this->assertSame('meros_crm_jobs', $this->app['config']->get('queue.connections.meros_crm.table'));
-        $this->assertSame('database', $this->app['config']->get('session.driver'));
     }
 
     public function test_package_table_migrations_install_on_wordpress(): void

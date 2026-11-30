@@ -36,7 +36,7 @@ class SalesforceReadinessTest extends TestCase {
         self::assertTrue($this->salesforce->ready());
         $GLOBALS['options']['salesforce_readiness_options']['salesforce_test_enabled'] = false;
         self::assertFalse($this->salesforce->ready());
-        self::assertNull($this->salesforce->get(false, false));
+        self::assertNull($this->salesforce->objects()->get(false));
         $request = new ReflectionMethod(Salesforce::class, 'request');
         self::assertStringContainsString('disabled', $request->invoke($this->salesforce, 'https://example.test', []));
         self::assertCount(2, $this->salesforce->errors);

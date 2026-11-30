@@ -10,6 +10,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\Facades\Log;
+use MM\Meros\Foundations\Application;
 use MM\Meros\Crm\ServiceProvider;
 use PHPUnit\Framework\TestCase;
 use ReflectionMethod;
@@ -30,7 +31,7 @@ class QueueCronTest extends TestCase {
 
     protected function setUp(): void {
         require_once dirname(__DIR__) . '/Support/QueueCron.php';
-        $container = new Container();
+        $container = new Application(dirname(__DIR__, 2));
         Container::setInstance($container);
         Facade::setFacadeApplication($container);
         $container->instance('config', new Repository());

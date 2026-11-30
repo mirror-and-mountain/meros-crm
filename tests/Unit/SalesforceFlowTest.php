@@ -26,6 +26,7 @@ use MM\Meros\Crm\App\Jobs\InvokeSalesforceFlow;
 use MM\Meros\Crm\Facades\Salesforce as SalesforceFacade;
 use MM\Meros\Facades\Automation\FlowActions;
 use MM\Meros\Facades\Support\Registers;
+use MM\Meros\Foundations\Application;
 use MM\Meros\Registers\Admin\SettingsContainers;
 use MM\Meros\Registers\Automation\FlowActions as FlowActionsRegister;
 use MM\Meros\Support\FlowRunner;
@@ -110,7 +111,7 @@ class SalesforceFlowTest extends TestCase {
     }
 
     public function testSalesforceRecordWritesAndQueries(): void {
-        $container = new Container();
+        $container = new Application(dirname(__DIR__, 2));
         Container::setInstance($container);
         Facade::setFacadeApplication($container);
         $container->instance('config', new Repository([
@@ -238,7 +239,7 @@ class SalesforceFlowTest extends TestCase {
     }
 
     public function testFlowInvocationValidationRetriesAndOutput(): void {
-        $container = new Container();
+        $container = new Application(dirname(__DIR__, 2));
         Container::setInstance($container);
         Facade::setFacadeApplication($container);
         $container->instance('config', new Repository([
@@ -356,7 +357,7 @@ class SalesforceFlowTest extends TestCase {
     }
 
     public function testQueueDispatchWorkersAndTransactionalPersistence(): void {
-        $container = new Container();
+        $container = new Application(dirname(__DIR__, 2));
         Container::setInstance($container);
         Facade::setFacadeApplication($container);
         $container->instance('config', new Repository([
@@ -434,7 +435,7 @@ class SalesforceFlowTest extends TestCase {
         $capsule = new \Illuminate\Database\Capsule\Manager($container);
         $capsule->addConnection(['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => 'wp_']);
         $database = $capsule->getConnection();
-        $migration = require dirname(__DIR__) . '/../src/database/tables/008_meros_crm_jobs/create_meros_crm_jobs_table.php';
+        $migration = require dirname(__DIR__) . '/../src/database/tables/005_meros_crm_jobs/create_meros_crm_jobs_table.php';
         $migration->__init();
         $definition = (new ReflectionProperty(\MM\Meros\Contracts\Features\Data\TableCreator::class, 'definition'))->getValue($migration);
         $database->getSchemaBuilder()->create($migration->getTableName(), $definition->callback);
@@ -466,7 +467,7 @@ class SalesforceFlowTest extends TestCase {
     }
 
     public function testFlowActionControlsAndFormRunners(): void {
-        $container = new Container();
+        $container = new Application(dirname(__DIR__, 2));
         Container::setInstance($container);
         Facade::setFacadeApplication($container);
         $container->instance('config', new Repository([
